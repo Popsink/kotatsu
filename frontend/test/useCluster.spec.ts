@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { useCluster, useClusterLazy } from '~/composables/useCluster'
 
 const calls = vi.hoisted(() => ({ n: 0, fail: false }))
 
-vi.stubGlobal('$fetch', () => {
+// `$fetch` is an auto-import bound when its module loads (Nuxt 4), so a
+// global stub set here is never seen: mock the import itself.
+mockNuxtImport('$fetch', () => () => {
   calls.n++
   return calls.fail
     ? Promise.reject(new Error('unreachable'))

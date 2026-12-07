@@ -16,7 +16,9 @@ mockNuxtImport('useClusterLazy', () => () => ({
   configured: computed(() => true),
 }))
 
-vi.stubGlobal('$fetch', (url: string) => {
+// `$fetch` is an auto-import bound when its module loads (Nuxt 4), so a
+// global stub set here is never seen: mock the import itself.
+mockNuxtImport('$fetch', () => (url: string) => {
   state.calls.push(url)
   return state.answer(url)
 })

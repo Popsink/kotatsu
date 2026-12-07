@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { useTopicStats, withStats } from '~/composables/useTopicStats'
 
 /** Each `$fetch` call, held open until the test settles it. */
@@ -11,7 +12,9 @@ interface Call {
 }
 const state = vi.hoisted(() => ({ calls: [] as Call[] }))
 
-vi.stubGlobal('$fetch', (url: string, opts: { signal: AbortSignal }) => {
+// `$fetch` is an auto-import bound when its module loads (Nuxt 4), so a
+// global stub set here is never seen: mock the import itself.
+mockNuxtImport('$fetch', () => (url: string, opts: { signal: AbortSignal }) => {
   return new Promise((resolve, reject) => {
     state.calls.push({ url, signal: opts.signal, resolve, reject })
   })
