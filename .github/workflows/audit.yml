@@ -1,10 +1,10 @@
 name: audit
 
-# Check the lockfiles against the advisory databases: cargo audit (RustSec) on
-# the two Rust lockfiles, OSV-Scanner on every lockfile, Rust and npm. The image
-# scanner sees OS packages only (the backend is one Rust binary), and neither
-# check depends on GitHub's dependency graph. The weekly run catches advisories
-# published against a lockfile that has not changed.
+# Check against the advisory databases: cargo audit (RustSec) on the two Rust
+# lockfiles, OSV-Scanner on every lockfile (Rust and npm) and on the runtime
+# image built from this ref. None of it depends on GitHub's dependency graph.
+# Every job fails on any finding. The weekly run catches advisories published
+# against a lockfile or a base image that has not changed.
 on:
   pull_request:
   push:
@@ -59,3 +59,42 @@ jobs:
             --config=osv-scanner.toml
             --recursive
             ./
+
+  image:
+    name: OSV-Scanner (runtime image)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Built for the scan only: nothing is pushed.
+      - name: Build image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          push: false
+          outputs: type=docker,dest=kotatsu-image.tar
+          tags: kotatsu:audit
+          provenance: false
+          # Fresh base image on every run; the build stages come from the cache.
+          pull: true
+          no-cache-filters: runtime
+          cache-from: type=gha,scope=audit-image
+          cache-to: type=gha,mode=max,scope=audit-image
+
+      - name: Image ID
+        run: echo "kotatsu:audit ${{ steps.build.outputs.imageid }}"
+
+      - name: Scan image
+        uses: google/osv-scanner-action/osv-scanner-action@v2.7.1
+        with:
+          scan-args: |-
+            scan
+            image
+            --archive
+            kotatsu-image.tar
