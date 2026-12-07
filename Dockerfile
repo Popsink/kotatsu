@@ -9,8 +9,10 @@ RUN npm install
 COPY frontend/ ./
 RUN npm run generate
 
-# --- Backend build (release binary) ---
-FROM rust:1.95-slim-trixie AS backend
+# --- Backend build (static release binary) ---
+# Alpine's Rust targets musl and links statically, so the runtime needs no libc at all.
+FROM rust:1.95-alpine AS backend
+RUN apk add --no-cache musl-dev
 WORKDIR /app/backend
 # Pre-fetch & compile dependencies on their own layer for caching.
 COPY backend/Cargo.toml backend/Cargo.lock* ./
@@ -19,11 +21,10 @@ COPY backend/ ./
 RUN touch src/main.rs && cargo build --release
 
 # --- Runtime ---
-# Distroless: glibc, libgcc, the CA bundle and tzdata, nothing else. No shell, package
-# manager or Debian userland (perl, pam, util-linux, acl, attr...), whose CVEs made up every
-# high finding on the bookworm-slim image (Popsink/data-plane#6906). The backend talks TLS through
-# rustls and reads the CA bundle from /etc/ssl/certs, which this image ships.
-FROM gcr.io/distroless/cc-debian13 AS runtime
+# distroless/static: the CA bundle, tzdata and a passwd file, nothing else: no libc, shell, package
+# manager or Debian userland, so no OS package for a CVE scanner to flag (Popsink/data-plane#6906).
+# The backend talks TLS through rustls and reads the CA bundle from /etc/ssl/certs.
+FROM gcr.io/distroless/static-debian13 AS runtime
 WORKDIR /app
 COPY --from=backend /app/backend/target/release/kotatsu /usr/local/bin/kotatsu
 COPY --from=frontend /app/frontend/.output/public /app/static
