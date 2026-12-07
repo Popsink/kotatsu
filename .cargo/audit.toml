@@ -1,0 +1,49 @@
+# cargo-audit configuration, read when `cargo audit` runs from the repo root
+# (.github/workflows/audit.yml). Every ignored advisory is listed with why it
+# does not reach Kotatsu and what would lift it. Remove an entry as soon as the
+# dependency that pins the vulnerable version moves.
+
+[advisories]
+ignore = [
+    # ── hickory-proto / hickory-resolver 0.25.2 (backend and bindings) ──
+    # Pulled in only by `tansu-sans-io` (Popsink/tansu fork, pinned tag) →
+    # `rama` 0.2 → `rama-dns`. Kotatsu uses `tansu_sans_io::record` (the record
+    # batch codec) and never resolves a name through rama, and the `dnssec`
+    # feature is off, so the DNSSEC validation advisories do not even compile
+    # in. The fix (hickory 0.26) has to land in Popsink/tansu first; the tag is
+    # bumped together with the deployed broker (see backend/Cargo.toml).
+    "RUSTSEC-2026-0118",
+    "RUSTSEC-2026-0119",
+    "RUSTSEC-2026-0487",
+    "RUSTSEC-2026-0489",
+    "RUSTSEC-2026-0490",
+    "RUSTSEC-2026-0491",
+    "RUSTSEC-2026-0504",
+    "RUSTSEC-2026-0505",
+    "RUSTSEC-2026-0511",
+    "RUSTSEC-2026-0512",
+    "RUSTSEC-2026-0514",
+    "RUSTSEC-2026-0530",
+    "RUSTSEC-2026-0531",
+    "RUSTSEC-2026-0532",
+    "RUSTSEC-2026-0549",
+    "RUSTSEC-2026-0550",
+    "RUSTSEC-2026-0551",
+
+    # ── quick-xml 0.38.4 (backend and bindings) ──
+    # Parses the S3 LIST responses inside `object_store` 0.12, so it IS reached,
+    # but only with XML from the configured storage endpoint (operator-chosen,
+    # not user input). Both advisories are denial of service. The fix needs
+    # quick-xml 0.41, i.e. object_store 0.14 + reqwest 0.13: a breaking upgrade
+    # of the storage layer, tracked as its own change.
+    "RUSTSEC-2026-0194",
+    "RUSTSEC-2026-0195",
+
+    # ── pyo3 0.24.2 (bindings/python only) ──
+    # Neither the bindings nor pyo3-async-runtimes / pythonize 0.24 call
+    # `PyCFunction::new_closure`, or `nth` / `nth_back` on a PyList or PyTuple
+    # iterator (directly or through `skip` / `step_by` / `last`). The fix is
+    # pyo3 0.29, a breaking upgrade of the bindings.
+    "RUSTSEC-2026-0176",
+    "RUSTSEC-2026-0177",
+]

@@ -1,0 +1,43 @@
+name: audit
+
+# Check the Rust lockfiles against the RustSec advisory database. The image
+# scanner sees OS packages only (the backend is one Rust binary), and this does
+# not depend on GitHub's dependency graph resolving the crates. The weekly run
+# catches advisories published against a lockfile that has not changed.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cargo-audit:
+    name: cargo audit (RustSec)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+      # Caches ~/.cargo/bin, so cargo-audit is only compiled when the cache is cold.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: cargo-audit
+          cache-targets: false
+
+      - name: install cargo-audit
+        run: cargo install cargo-audit --locked
+
+      - name: backend/Cargo.lock
+        run: cargo audit --file backend/Cargo.lock
+      - name: bindings/python/Cargo.lock
+        if: success() || failure()
+        run: cargo audit --file bindings/python/Cargo.lock
