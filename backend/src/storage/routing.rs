@@ -142,7 +142,7 @@ impl StorageSource {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use object_store::{memory::InMemory, ObjectStore, PutPayload};
+    use object_store::{memory::InMemory, ObjectStoreExt, PutPayload};
     use std::sync::Arc;
 
     async fn put(store: &InMemory, path: &object_store::path::Path, body: &str) {

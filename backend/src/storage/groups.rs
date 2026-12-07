@@ -40,6 +40,7 @@ use serde::{Deserialize, Serialize};
 use super::segview::SegView;
 use super::{catalog, keys::Keys, StorageError, StorageSource, FANOUT};
 use crate::pagination::{Page, Paged};
+use object_store::ObjectStoreExt;
 
 // --- Mirrored `tansu-storage` JSON shapes (only the fields we use) ---
 
@@ -1035,7 +1036,7 @@ mod tests {
     #[tokio::test]
     async fn group_catalog_serves_listing_from_cache() {
         use crate::pagination::Page;
-        use object_store::{memory::InMemory, ObjectStore, PutPayload};
+        use object_store::{memory::InMemory, ObjectStoreExt, PutPayload};
         let store = std::sync::Arc::new(InMemory::new());
         let src = StorageSource::with_store(store.clone(), "c");
 
@@ -1073,7 +1074,7 @@ mod tests {
     // --- Lag in the listing (#107) ---
 
     use object_store::memory::InMemory;
-    use object_store::{ObjectStore, PutPayload};
+    use object_store::{ObjectStoreExt, PutPayload};
     use std::sync::Arc;
 
     use crate::pagination::Page;

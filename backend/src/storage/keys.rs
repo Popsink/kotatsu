@@ -141,7 +141,7 @@ impl Keys {
     /// The segment sequence encoded in a segment object filename, e.g.
     /// `.../segments/00000000000000000042.seg` → `42`.
     pub fn seq_from_segment(path: &Path) -> Option<u64> {
-        let name = path.parts().last()?;
+        let name = path.parts().next_back()?;
         let name = name.as_ref().strip_suffix(".seg")?;
         name.parse().ok()
     }

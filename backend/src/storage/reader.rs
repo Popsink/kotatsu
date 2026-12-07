@@ -347,7 +347,7 @@ mod tests {
         epoch: i64,
         regions: &[super::super::segment::TestRegion<'_>],
     ) {
-        use object_store::{ObjectStore, PutPayload};
+        use object_store::{ObjectStoreExt, PutPayload};
         let bytes = super::super::segment::build_test_segment(version, epoch, regions);
         store
             .put(
@@ -386,7 +386,7 @@ mod tests {
         partition: i32,
         body: &str,
     ) {
-        use object_store::{ObjectStore, PutPayload};
+        use object_store::{ObjectStoreExt, PutPayload};
         store
             .put(
                 &src.keys().watermark(topic, partition),
@@ -443,7 +443,7 @@ mod tests {
     /// would find the same hole and come back empty.
     #[tokio::test]
     async fn a_read_after_compaction_relists_instead_of_reusing_the_listing() {
-        use object_store::{memory::InMemory, ObjectStore};
+        use object_store::{memory::InMemory, ObjectStoreExt};
         let store = std::sync::Arc::new(InMemory::new());
         let src = StorageSource::with_store(store.clone(), "c");
         let region: Vec<u8> = [BATCH, BATCH2, BATCH3].concat();
@@ -480,7 +480,7 @@ mod tests {
     /// empty — no messages, no watermark, no error.
     #[tokio::test]
     async fn compacted_topic_reads_from_its_pinned_prefix() {
-        use object_store::{memory::InMemory, ObjectStore, PutPayload};
+        use object_store::{memory::InMemory, ObjectStoreExt, PutPayload};
         let store = std::sync::Arc::new(InMemory::new());
         let src = StorageSource::with_store(store.clone(), "c");
 
@@ -540,7 +540,7 @@ mod tests {
     /// prefix for as long as any pre-flip topic is alive.
     #[tokio::test]
     async fn a_recreated_topic_reads_none_of_its_predecessors_records() {
-        use object_store::{memory::InMemory, ObjectStore, PutPayload};
+        use object_store::{memory::InMemory, ObjectStoreExt, PutPayload};
         use uuid::Uuid;
         let store = std::sync::Arc::new(InMemory::new());
         let src = StorageSource::with_store(store.clone(), "c");
@@ -617,7 +617,7 @@ mod tests {
     /// starts at 10.
     #[tokio::test]
     async fn abandoned_records_objects_are_neither_read_nor_counted() {
-        use object_store::{memory::InMemory, ObjectStore, PutPayload};
+        use object_store::{memory::InMemory, ObjectStoreExt, PutPayload};
         let store = std::sync::Arc::new(InMemory::new());
         let src = StorageSource::with_store(store.clone(), "c");
 
@@ -797,7 +797,7 @@ mod tests {
     /// disappearing, and a segment appended above it still raises the watermark.
     #[tokio::test]
     async fn cached_high_is_a_floor_and_still_catches_a_new_tail() {
-        use object_store::{memory::InMemory, ObjectStore};
+        use object_store::{memory::InMemory, ObjectStoreExt};
         let store = std::sync::Arc::new(InMemory::new());
         // Every read lists afresh: this is about the high cache, not about the
         // listing's TTL (covered by `a_new_tail_shows_once_the_listing_expires`).

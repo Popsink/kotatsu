@@ -40,7 +40,7 @@ impl StorageSource {
         let mut names: Vec<String> = listed
             .common_prefixes
             .iter()
-            .filter_map(|p| p.parts().last().map(|seg| seg.as_ref().to_string()))
+            .filter_map(|p| p.parts().next_back().map(|seg| seg.as_ref().to_string()))
             .collect();
         names.sort();
         Ok(names)

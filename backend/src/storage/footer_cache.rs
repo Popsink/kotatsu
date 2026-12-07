@@ -199,7 +199,7 @@ mod tests {
     /// reads in full and right, and leaves the cache within its bound.
     #[tokio::test]
     async fn a_prefix_larger_than_the_cache_reads_in_full_within_the_bound() {
-        use object_store::{memory::InMemory, ObjectStore, PutPayload};
+        use object_store::{memory::InMemory, ObjectStoreExt, PutPayload};
         let store = Arc::new(InMemory::new());
         let topic = "acme.prod.db2.orders";
         let one = footprint(

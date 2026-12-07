@@ -31,7 +31,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use futures::StreamExt;
-use object_store::{aws::AmazonS3Builder, gcp::GoogleCloudStorageBuilder, path::Path, ObjectStore};
+use object_store::{
+    aws::AmazonS3Builder, gcp::GoogleCloudStorageBuilder, path::Path, ObjectStore, ObjectStoreExt,
+};
 use serde::de::DeserializeOwned;
 
 use crate::config::{S3Config, StorageProvider};
