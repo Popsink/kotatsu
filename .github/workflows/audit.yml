@@ -1,9 +1,10 @@
 name: audit
 
-# Check the Rust lockfiles against the RustSec advisory database. The image
-# scanner sees OS packages only (the backend is one Rust binary), and this does
-# not depend on GitHub's dependency graph resolving the crates. The weekly run
-# catches advisories published against a lockfile that has not changed.
+# Check the lockfiles against the advisory databases: cargo audit (RustSec) on
+# the two Rust lockfiles, OSV-Scanner on every lockfile, Rust and npm. The image
+# scanner sees OS packages only (the backend is one Rust binary), and neither
+# check depends on GitHub's dependency graph. The weekly run catches advisories
+# published against a lockfile that has not changed.
 on:
   pull_request:
   push:
@@ -30,6 +31,7 @@ jobs:
       # Caches ~/.cargo/bin, so cargo-audit is only compiled when the cache is cold.
       - uses: Swatinem/rust-cache@v2
         with:
+          workspaces: backend
           shared-key: cargo-audit
           cache-targets: false
 
@@ -41,3 +43,19 @@ jobs:
       - name: bindings/python/Cargo.lock
         if: success() || failure()
         run: cargo audit --file bindings/python/Cargo.lock
+
+  osv-scanner:
+    name: OSV-Scanner (every lockfile)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Every lockfile in the repo: both Cargo.lock and both package-lock.json.
+      # Fails on any known vulnerability not listed, with its reason, in
+      # osv-scanner.toml.
+      - uses: google/osv-scanner-action/osv-scanner-action@v2.7.1
+        with:
+          scan-args: |-
+            --config=osv-scanner.toml
+            --recursive
+            ./

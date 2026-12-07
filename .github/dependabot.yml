@@ -2,8 +2,8 @@ version: 2
 
 # Same layout as the other Popsink repos (Popsink/kora): weekly grouped
 # minor/patch updates per ecosystem, monthly for the Docker base images.
-# Security updates are not grouped by these rules: each vulnerable dependency
-# gets its own PR as soon as an advisory is published.
+# Security fixes come as their own PRs once "Dependabot security updates" is on
+# in Settings → Code security; these groups only cover version updates.
 
 updates:
   # ── Rust: the backend served in the image ──
@@ -18,6 +18,10 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    ignore:
+      # Git-pinned to the deployed broker's tag, bumped together with
+      # TANSU_VERSION in docker-compose.yml (see .github/workflows/tansu-pin.yml).
+      - dependency-name: "tansu-sans-io"
     groups:
       backend-rust-minor-patch:
         patterns: ["*"]
@@ -35,6 +39,8 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    ignore:
+      - dependency-name: "tansu-sans-io"
     groups:
       bindings-rust-minor-patch:
         patterns: ["*"]

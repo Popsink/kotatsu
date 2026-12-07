@@ -1,0 +1,125 @@
+# OSV-Scanner configuration, passed with `--config osv-scanner.toml` by
+# .github/workflows/audit.yml. Each entry says why the advisory cannot be fixed
+# in this repo and why it does not reach Kotatsu. The same hickory list is in
+# .cargo/audit.toml for cargo audit. Remove an entry as soon as the dependency
+# that pins the version moves.
+
+# ── hickory-proto / hickory-resolver 0.25.2, rama 0.2.0 (both Rust lockfiles) ──
+# Pulled in only by `tansu-sans-io`, git-pinned to the deployed broker's tag of
+# the Popsink/tansu fork: its generated code implements rama 0.2 traits, and
+# rama's `tcp` feature brings rama-dns → hickory. Kotatsu only calls
+# `tansu_sans_io::record` (the record batch codec): it never resolves a name or
+# serves a directory through rama, the `dnssec` feature is off, and the linker
+# drops the unused hickory code from the binary. The fix (rama ≥ 0.3, hickory
+# 0.26) has to land in Popsink/tansu, then the pin moves with the broker.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0118"
+reason = "hickory via tansu-sans-io → rama-dns; no DNS resolution through rama in Kotatsu; fix needs Popsink/tansu"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0119"
+reason = "hickory via tansu-sans-io → rama-dns; no DNS resolution through rama in Kotatsu; fix needs Popsink/tansu"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0487"
+reason = "hickory via tansu-sans-io → rama-dns; no DNS resolution through rama in Kotatsu; fix needs Popsink/tansu"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0489"
+reason = "hickory via tansu-sans-io → rama-dns; no DNS resolution through rama in Kotatsu; fix needs Popsink/tansu"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0490"
+reason = "hickory via tansu-sans-io → rama-dns; no DNS resolution through rama in Kotatsu; fix needs Popsink/tansu"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0491"
+reason = "hickory via tansu-sans-io → rama-dns; no DNS resolution through rama in Kotatsu; fix needs Popsink/tansu"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0504"
+reason = "hickory DNSSEC validation; dnssec feature off; via tansu-sans-io → rama-dns; fix needs Popsink/tansu"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0505"
+reason = "hickory DNSSEC validation; dnssec feature off; via tansu-sans-io → rama-dns; fix needs Popsink/tansu"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0511"
+reason = "hickory DNSSEC validation; dnssec feature off; via tansu-sans-io → rama-dns; fix needs Popsink/tansu"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0512"
+reason = "hickory DNSSEC validation; dnssec feature off; via tansu-sans-io → rama-dns; fix needs Popsink/tansu"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0514"
+reason = "hickory-resolver DNSSEC lookups; dnssec feature off; via tansu-sans-io → rama-dns; fix needs Popsink/tansu"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0530"
+reason = "hickory DNSSEC validation; dnssec feature off; via tansu-sans-io → rama-dns; fix needs Popsink/tansu"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0531"
+reason = "hickory DNSSEC validation; dnssec feature off; via tansu-sans-io → rama-dns; fix needs Popsink/tansu"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0532"
+reason = "hickory DNSSEC validation; dnssec feature off; via tansu-sans-io → rama-dns; fix needs Popsink/tansu"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0549"
+reason = "hickory DNSSEC validation; dnssec feature off; via tansu-sans-io → rama-dns; fix needs Popsink/tansu"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0550"
+reason = "hickory DNSSEC validation; dnssec feature off; via tansu-sans-io → rama-dns; fix needs Popsink/tansu"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0551"
+reason = "hickory DNSSEC validation; dnssec feature off; via tansu-sans-io → rama-dns; fix needs Popsink/tansu"
+
+[[IgnoredVulns]]
+id = "GHSA-6f2x-v7q7-m7m5"
+reason = "hickory-resolver via tansu-sans-io → rama-dns; no DNS resolution through rama in Kotatsu; fix needs Popsink/tansu"
+
+[[IgnoredVulns]]
+id = "GHSA-cwv4-h3j5-w3cf"
+reason = "rama 0.2 ServeDir directory listing XSS; Kotatsu serves files with tower-http, never rama's ServeDir; rama comes from tansu-sans-io"
+
+# ── chrono 0.4.45, humantime 2.4.0 (both Rust lockfiles) ──
+# "Unmaintained" notices, not vulnerabilities: no CVE, nothing to patch.
+# Required by object_store 0.14.2, the latest release.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+reason = "chrono is unmaintained (informational, no vulnerability); required by object_store 0.14.2, the latest release"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0542"
+reason = "humantime is unmaintained (informational, no vulnerability); required by object_store 0.14.2, the latest release"
+
+# ── nuxt / @nuxt/nitro-server 4.7.1 (frontend/package-lock.json) ──
+# OSV data error: these GitHub advisories list nuxt 3.x as affected with no
+# patch ("< 4.0.0" kept only in database_specific), so OSV matches every nuxt
+# from 3.0.0 up, 4.7.1 included. GitHub's own ranges say they are fixed in
+# 4.6.2 / 4.6.4 (`gh api /advisories/<id>`). Remove these once the OSV records
+# carry the "< 4.0.0" bound.
+
+[[IgnoredVulns]]
+id = "GHSA-f3x9-2chm-73c8"
+reason = "OSV range error: fixed in nuxt/@nuxt/nitro-server 4.6.4 per GitHub; 4.7.1 in use"
+
+[[IgnoredVulns]]
+id = "GHSA-hf59-9xwc-2g4p"
+reason = "OSV range error: fixed in nuxt/@nuxt/nitro-server 4.6.4 per GitHub; 4.7.1 in use"
+
+[[IgnoredVulns]]
+id = "GHSA-vjh5-4x84-xrqp"
+reason = "OSV range error: fixed in nuxt/@nuxt/nitro-server 4.6.2 per GitHub; 4.7.1 in use"
+
+[[IgnoredVulns]]
+id = "GHSA-96x6-fvhx-49hg"
+reason = "OSV range error: fixed in nuxt 4.6.4 per GitHub; 4.7.1 in use"
