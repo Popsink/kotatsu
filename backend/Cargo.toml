@@ -34,7 +34,7 @@ futures = "0.3"
 tansu-sans-io = { git = "https://github.com/Popsink/tansu.git", tag = "v0.7.0-beta.39" }
 # Schema registry (Kora) client + Avro decoding.
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
-apache-avro = "0.17"
+apache-avro = "0.23"
 regex = "1"
 # Sub-stream identity in segment footers (v4, #118) and the routing pin that
 # carries it. Wire form is the raw 16 bytes, never the hyphenated string.
@@ -52,7 +52,7 @@ async-trait = "0.1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 object_store = { version = "0.14", features = ["aws", "gcp"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
-apache-avro = "0.17"
+apache-avro = "0.23"
 regex = "1"
 bytes = "1"
 serde_json = "1"
