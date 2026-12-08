@@ -23,7 +23,7 @@ use std::{
 };
 
 use futures::StreamExt;
-use object_store::{memory::InMemory, path::Path, ObjectStore, PutPayload};
+use object_store::{memory::InMemory, path::Path, ObjectStore, ObjectStoreExt, PutPayload};
 
 use super::{segment::build_test_segment, StorageSource};
 use crate::pagination::Page;
@@ -107,8 +107,11 @@ impl ObjectStore for SlowStore {
         tokio::time::sleep(self.latency).await;
         self.inner.get_opts(location, options).await
     }
-    async fn delete(&self, location: &Path) -> object_store::Result<()> {
-        self.inner.delete(location).await
+    fn delete_stream(
+        &self,
+        locations: futures::stream::BoxStream<'static, object_store::Result<Path>>,
+    ) -> futures::stream::BoxStream<'static, object_store::Result<Path>> {
+        self.inner.delete_stream(locations)
     }
     fn list(
         &self,
@@ -130,11 +133,13 @@ impl ObjectStore for SlowStore {
         tokio::time::sleep(self.latency).await;
         self.inner.list_with_delimiter(prefix).await
     }
-    async fn copy(&self, from: &Path, to: &Path) -> object_store::Result<()> {
-        self.inner.copy(from, to).await
-    }
-    async fn copy_if_not_exists(&self, from: &Path, to: &Path) -> object_store::Result<()> {
-        self.inner.copy_if_not_exists(from, to).await
+    async fn copy_opts(
+        &self,
+        from: &Path,
+        to: &Path,
+        options: object_store::CopyOptions,
+    ) -> object_store::Result<()> {
+        self.inner.copy_opts(from, to, options).await
     }
 }
 

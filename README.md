@@ -113,7 +113,8 @@ kotatsu/
 ├── chart/kotatsu/    # Helm chart, published as an OCI artifact
 ├── e2e/              # ISTQB test cases per module + the Playwright CI smoke + seed.sh
 ├── loadtest/         # k6 harness for the read path
-├── .github/          # CI, image + chart release, and the Tansu version-pin check
+├── .github/          # CI, image + chart release, the Tansu version-pin check,
+│                     # dependency audit (cargo audit, OSV-Scanner) and Dependabot
 ├── Dockerfile        # multi-stage → single image (backend serves frontend)
 └── docker-compose.yml
 ```
@@ -213,6 +214,26 @@ workflow on every push to `main` (tagged `main` + `sha`) and on `v*` tags
 ```bash
 docker run -p 8080:8080 ghcr.io/popsink/kotatsu:latest
 ```
+
+The backend is built as a static musl binary (`rust:alpine`) and runs on
+`gcr.io/distroless/static-debian13`: the CA bundle, tzdata and nothing else (no
+libc, shell or package manager), as uid 1001. `kubectl exec … sh` does not work
+on it; use `kubectl debug` with an ephemeral container instead.
+
+### Dependency scanning
+
+- **Dependabot** (`.github/dependabot.yml`) watches `cargo` (`backend/`,
+  `bindings/python/`), `npm` (`frontend/`, `e2e/ci/`), the GitHub Actions and
+  the Dockerfile's base images.
+- **`.github/workflows/audit.yml`**, on every PR, on `main` and weekly:
+  - `cargo audit` (RustSec) on both Rust lockfiles, configured by
+    `.cargo/audit.toml`;
+  - OSV-Scanner on every lockfile, Rust and npm, configured by
+    `osv-scanner.toml`.
+
+  Both fail on any known vulnerability. The few advisories that cannot be fixed
+  in this repo are listed in those two files, each with its reason. Locally:
+  `osv-scanner scan source -r --config osv-scanner.toml .` from the repo root.
 
 ## Kubernetes (Helm)
 

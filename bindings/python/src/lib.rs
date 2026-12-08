@@ -28,7 +28,7 @@ fn query_err(e: QueryError) -> PyErr {
 
 /// Serializes any value into a Python object (dict/list/scalar).
 fn to_py<T: Serialize>(value: &T) -> PyResult<Py<PyAny>> {
-    Python::with_gil(|py| {
+    Python::attach(|py| {
         pythonize::pythonize(py, value)
             .map(|b| b.unbind())
             .map_err(|e| KotatsuError::new_err(e.to_string()))

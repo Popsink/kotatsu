@@ -23,7 +23,9 @@ mockNuxtImport('navigateTo', () => (to: string) => {
   return Promise.resolve()
 })
 
-vi.stubGlobal('$fetch', (url: string) => {
+// `$fetch` is an auto-import bound when its module loads (Nuxt 4), so a
+// global stub set here is never seen: mock the import itself.
+mockNuxtImport('$fetch', () => (url: string) => {
   if (state.fail && url.includes(state.fail)) return Promise.reject({ statusCode: 500 })
   const pick = url.includes('/api/schemas') ? 'subjects' : url.includes('/topics') ? 'topics' : 'groups'
   const names = state[pick]

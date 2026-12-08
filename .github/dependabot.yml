@@ -1,0 +1,109 @@
+version: 2
+
+# Same layout as the other Popsink repos (Popsink/kora): weekly grouped
+# minor/patch updates per ecosystem, monthly for the Docker base images.
+# Security fixes come as their own PRs once "Dependabot security updates" is on
+# in Settings → Code security; these groups only cover version updates.
+
+updates:
+  # ── Rust: the backend served in the image ──
+  - package-ecosystem: cargo
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Europe/Paris
+    open-pull-requests-limit: 8
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    ignore:
+      # Git-pinned to the deployed broker's tag, bumped together with
+      # TANSU_VERSION in docker-compose.yml (see .github/workflows/tansu-pin.yml).
+      - dependency-name: "tansu-sans-io"
+    groups:
+      backend-rust-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  # ── Rust: the Python bindings (own Cargo.lock) ──
+  - package-ecosystem: cargo
+    directory: /bindings/python
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: Europe/Paris
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    ignore:
+      - dependency-name: "tansu-sans-io"
+    groups:
+      bindings-rust-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  # ── npm: the frontend bundled into the image ──
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: tuesday
+      time: "08:00"
+      timezone: Europe/Paris
+    open-pull-requests-limit: 8
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    groups:
+      frontend-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  # ── npm: the Playwright smoke suite run in CI ──
+  - package-ecosystem: npm
+    directory: /e2e/ci
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    groups:
+      e2e-all:
+        patterns: ["*"]
+
+  # ── GitHub Actions ──
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: wednesday
+      time: "08:00"
+      timezone: Europe/Paris
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    ignore:
+      # Tag = Rust version, not action version — managed manually
+      - dependency-name: "dtolnay/rust-toolchain"
+    groups:
+      actions-all:
+        patterns: ["*"]
+
+  # ── Docker: the Dockerfile's build and runtime base images ──
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    groups:
+      docker-all:
+        patterns: ["*"]

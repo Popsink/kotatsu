@@ -12,7 +12,7 @@
 //! ```
 
 use bytes::Bytes;
-use object_store::{ObjectStore, PutPayload};
+use object_store::{ObjectStoreExt, PutPayload};
 
 use kotatsu::{
     config::S3Config,

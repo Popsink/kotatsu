@@ -608,7 +608,7 @@ mod tests {
     /// charged its own share of a shared segment — never a co-tenant's bytes.
     #[tokio::test]
     async fn storage_bytes_are_the_substream_spans_in_shared_segments() {
-        use object_store::{memory::InMemory, ObjectStore, PutPayload};
+        use object_store::{memory::InMemory, ObjectStoreExt, PutPayload};
         let store = std::sync::Arc::new(InMemory::new());
         let src = StorageSource::with_store(store.clone(), "c");
         let topic = "acme.prod.db2.orders";
@@ -669,7 +669,7 @@ mod tests {
     /// deleting every object after warming and still getting the right answer.
     #[tokio::test]
     async fn catalog_serves_listing_and_search_from_cache() {
-        use object_store::{memory::InMemory, ObjectStore, PutPayload};
+        use object_store::{memory::InMemory, ObjectStoreExt, PutPayload};
         let store = std::sync::Arc::new(InMemory::new());
         let src = StorageSource::with_store(store.clone(), "c");
 
@@ -810,8 +810,15 @@ mod tests {
             }
             self.inner.get_opts(location, options).await
         }
-        async fn delete(&self, location: &object_store::path::Path) -> object_store::Result<()> {
-            self.inner.delete(location).await
+        fn delete_stream(
+            &self,
+            locations: futures::stream::BoxStream<
+                'static,
+                object_store::Result<object_store::path::Path>,
+            >,
+        ) -> futures::stream::BoxStream<'static, object_store::Result<object_store::path::Path>>
+        {
+            self.inner.delete_stream(locations)
         }
         fn list(
             &self,
@@ -853,19 +860,13 @@ mod tests {
         ) -> object_store::Result<object_store::ListResult> {
             self.inner.list_with_delimiter(prefix).await
         }
-        async fn copy(
+        async fn copy_opts(
             &self,
             from: &object_store::path::Path,
             to: &object_store::path::Path,
+            options: object_store::CopyOptions,
         ) -> object_store::Result<()> {
-            self.inner.copy(from, to).await
-        }
-        async fn copy_if_not_exists(
-            &self,
-            from: &object_store::path::Path,
-            to: &object_store::path::Path,
-        ) -> object_store::Result<()> {
-            self.inner.copy_if_not_exists(from, to).await
+            self.inner.copy_opts(from, to, options).await
         }
     }
 
@@ -875,7 +876,7 @@ mod tests {
     /// every topic created since Popsink/tansu#236 is, so resolving its route
     /// does not read its metadata.
     async fn seed_connector(store: &CountingStore, src: &StorageSource) -> [&'static str; 3] {
-        use object_store::{ObjectStore, PutPayload};
+        use object_store::{ObjectStoreExt, PutPayload};
         let topics = ["acme.prod.db2.a", "acme.prod.db2.b", "acme.prod.db2.c"];
         for topic in topics {
             let meta = serde_json::json!({ "topic": { "num_partitions": 2 } });
@@ -953,7 +954,7 @@ mod tests {
     /// A decomposed group that committed on both partitions of every topic
     /// seeded by [`seed_connector`], at offset 0 except where noted.
     async fn seed_group(store: &CountingStore, src: &StorageSource) {
-        use object_store::{ObjectStore, PutPayload};
+        use object_store::{ObjectStoreExt, PutPayload};
         let generation = serde_json::json!({
             "generation_id": 1, "protocol_type": "consumer", "protocol_name": "range",
             "leader": "m-1", "members": { "m-1": {} },
@@ -1086,7 +1087,7 @@ mod tests {
     /// not the whole prefix again.
     #[tokio::test]
     async fn past_the_ttl_a_listing_is_refreshed_incrementally() {
-        use object_store::{ObjectStore, PutPayload};
+        use object_store::{ObjectStoreExt, PutPayload};
         let (store, src) = counting_source();
         let src = src.with_listing_ttl(std::time::Duration::ZERO);
         let [a, b, _] = seed_connector(&store, &src).await;
@@ -1122,7 +1123,7 @@ mod tests {
     /// segment retention deleted drops out of the view.
     #[tokio::test]
     async fn a_background_full_listing_drops_a_deleted_segment() {
-        use object_store::ObjectStore;
+        use object_store::ObjectStoreExt;
         let (store, src) = counting_source();
         let src = src
             .with_listing_ttl(std::time::Duration::ZERO)
@@ -1152,7 +1153,7 @@ mod tests {
     /// one GET per segment, and a busy prefix holds thousands.
     #[tokio::test]
     async fn a_cold_prefix_reads_its_footers_many_at_a_time() {
-        use object_store::{ObjectStore, PutPayload};
+        use object_store::{ObjectStoreExt, PutPayload};
         let (store, src) = counting_source();
         let topic = "acme.prod.db2.a";
         let pin = serde_json::json!({ "prefix": "acme.prod.db2" });
@@ -1194,7 +1195,7 @@ mod tests {
     /// at a sequence — and every sequence is found, across a gap.
     #[tokio::test]
     async fn a_large_prefix_is_listed_in_parallel_ranges() {
-        use object_store::{ObjectStore, PutPayload};
+        use object_store::{ObjectStoreExt, PutPayload};
         let (store, src) = counting_source();
         let seqs: Vec<u64> = (0..2_000).chain(9_000..10_500).collect();
         for &seq in &seqs {
@@ -1230,7 +1231,7 @@ mod tests {
     /// would stay invisible until the TTL ran out.
     #[tokio::test]
     async fn a_listed_segment_that_vanished_triggers_one_relisting() {
-        use object_store::ObjectStore;
+        use object_store::ObjectStoreExt;
         let (store, src) = counting_source();
         let [_, _, c] = seed_connector(&store, &src).await;
         src.topic_detail(c).await.unwrap();
@@ -1385,7 +1386,7 @@ mod tests {
     /// derives, where it would silently read as empty.
     #[tokio::test]
     async fn a_flat_page_folds_each_row_from_its_routed_prefix() {
-        use object_store::{ObjectStore, PutPayload};
+        use object_store::{ObjectStoreExt, PutPayload};
         let (store, src) = counting_source();
         seed_connector(&store, &src).await;
 

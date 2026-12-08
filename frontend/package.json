@@ -12,11 +12,25 @@
     "postinstall": "nuxt prepare"
   },
   "devDependencies": {
-    "@nuxt/test-utils": "^3.19.0",
+    "@nuxt/test-utils": "^4.4.0",
     "@types/node": "^22.15.3",
-    "@vue/test-utils": "^2.4.6",
-    "happy-dom": "^17.4.4",
-    "nuxt": "^3.16.0",
-    "vitest": "^3.1.1"
+    "@vue/test-utils": "^2.6.0",
+    "happy-dom": "^21.0.4",
+    "nuxt": "^4.7.1",
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "@mapbox/node-pre-gyp": {
+      "tar": "^8.1.4"
+    },
+    "js-beautify": {
+      "glob": "^14.0.8"
+    },
+    "editorconfig": {
+      "minimatch": "^11.0.10"
+    },
+    "readdir-glob": {
+      "minimatch": "^11.0.10"
+    }
   }
 }

@@ -1,0 +1,32 @@
+# cargo-audit configuration, read when `cargo audit` runs from the repo root
+# (.github/workflows/audit.yml). Every ignored advisory is listed with why it
+# does not reach Kotatsu and what would lift it. Remove an entry as soon as the
+# dependency that pins the vulnerable version moves.
+
+[advisories]
+ignore = [
+    # ── hickory-proto / hickory-resolver 0.25.2 (backend and bindings) ──
+    # Pulled in only by `tansu-sans-io` (Popsink/tansu fork, pinned tag) →
+    # `rama` 0.2 → `rama-dns`. Kotatsu uses `tansu_sans_io::record` (the record
+    # batch codec) and never resolves a name through rama, and the `dnssec`
+    # feature is off, so the DNSSEC validation advisories do not even compile
+    # in. The fix (hickory 0.26) has to land in Popsink/tansu first; the tag is
+    # bumped together with the deployed broker (see backend/Cargo.toml).
+    "RUSTSEC-2026-0118",
+    "RUSTSEC-2026-0119",
+    "RUSTSEC-2026-0487",
+    "RUSTSEC-2026-0489",
+    "RUSTSEC-2026-0490",
+    "RUSTSEC-2026-0491",
+    "RUSTSEC-2026-0504",
+    "RUSTSEC-2026-0505",
+    "RUSTSEC-2026-0511",
+    "RUSTSEC-2026-0512",
+    "RUSTSEC-2026-0514",
+    "RUSTSEC-2026-0530",
+    "RUSTSEC-2026-0531",
+    "RUSTSEC-2026-0532",
+    "RUSTSEC-2026-0549",
+    "RUSTSEC-2026-0550",
+    "RUSTSEC-2026-0551",
+]
