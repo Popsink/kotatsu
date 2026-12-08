@@ -2,7 +2,7 @@
 # Multi-stage build → single image: the Rust backend serves the static frontend.
 
 # --- Frontend build (static SPA → .output/public) ---
-FROM node:22-alpine AS frontend
+FROM node:26-alpine AS frontend
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json* ./
 RUN npm install
@@ -11,7 +11,7 @@ RUN npm run generate
 
 # --- Backend build (static release binary) ---
 # Alpine's Rust targets musl and links statically, so the runtime needs no libc at all.
-FROM rust:1.95-alpine AS backend
+FROM rust:1.100-alpine AS backend
 RUN apk add --no-cache musl-dev
 WORKDIR /app/backend
 # Pre-fetch & compile dependencies on their own layer for caching.
