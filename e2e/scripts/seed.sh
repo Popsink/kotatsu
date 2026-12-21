@@ -90,8 +90,8 @@ printf '%s\n%s\n' \
 
 echo "→ producing headers (1 record with 2 headers, 1 with none)…"
 # `parse.headers` (Kafka 3.1+) reads `k:v,k:v<TAB>value`. kcat would be the obvious
-# tool and cannot be used: librdkafka's ApiVersionRequest is not answered by the
-# Tansu fork, so it never reaches the broker at all.
+# tool and cannot be used: librdkafka's ApiVersionRequest is not answered by
+# Kodansu, so it never reaches the broker at all.
 #
 # No header value here holds a line break or a non-UTF-8 byte, and none can: this
 # producer reads a record per line, so `readLine` eats CR as readily as LF, and it

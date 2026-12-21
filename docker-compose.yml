@@ -38,7 +38,7 @@ services:
   # Kafka-compatible broker persisting to the MinIO bucket. Produce events to
   # localhost:9092 and they land under clusters/demo/ in the bucket.
   #
-  # This is the **Popsink fork** (`ghcr.io/popsink/tansu`), not upstream
+  # This is **Kodansu** (`ghcr.io/popsink/tansu`), not upstream
   # `tansu-io/tansu`, and it is pinned (#97). Upstream has none of the storage
   # contract Kotatsu reads — prefix-coalesced segments as the only layout, footer
   # v3, the pinned routing prefix, the truncation floor, the dropped
@@ -53,11 +53,11 @@ services:
   # gitignored, so it can never become the committed source of truth). It must
   # track the tag `backend/Cargo.toml` pins the decoder to — the broker's version
   # is the one thing the writer and the decoder have to agree on. Drift from the
-  # fork's latest tag is reported by `.github/workflows/tansu-pin.yml`, so a bump
+  # Kodansu's latest tag is reported by `.github/workflows/tansu-pin.yml`, so a bump
   # arrives as a PR to review rather than as a surprise in a commit log.
   tansu:
     image: ghcr.io/popsink/tansu:${TANSU_VERSION:-0.7.0-beta.39}
-    # Waits for the bucket, not just for the container that makes it: the fork
+    # Waits for the bucket, not just for the container that makes it: Kodansu
     # runs a metadata migration on startup, whose PUT against a missing bucket is
     # a `NoSuchBucket` panic rather than a retry. Plain `- createbucket` only
     # ordered the *starts*, so the broker raced `mc mb` and lost.
@@ -67,7 +67,7 @@ services:
       createbucket:
         condition: service_completed_successfully
     environment:
-      # `tansu_storage=info` is a per-object-operation span firehose in the fork
+      # `tansu_storage=info` is a per-object-operation span firehose in Kodansu
       # (thousands of lines before the first produce), which buries anything worth
       # reading. `warn` keeps what a test stack needs — the deprecated
       # storage-URL-key warning included.

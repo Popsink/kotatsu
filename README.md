@@ -57,7 +57,7 @@ certificate (Popsink/data-plane#6095, #6096).
 
 ## Architecture
 
-Kodansu (a fork of Tansu) persists everything to the bucket under a known layout (`tansu-storage::dynostore`,
+Kodansu (Popsink's broker, which started as a fork of Tansu) persists everything to the bucket under a known layout (`tansu-storage::dynostore`,
 documented in `Popsink/tansu:docs/virtual-topics-format.md`):
 
 ```
@@ -92,11 +92,11 @@ The per-partition `records/{offset}.batch` layout this replaced is gone from the
 broker and from Kotatsu (#93).
 
 Kotatsu reads these objects via the `object_store` crate and decodes the record
-batches with `tansu-sans-io`, pinned to the same fork revision the broker writes
+batches with `tansu-sans-io`, pinned to the same Kodansu revision the broker writes
 with. That pin is a **two-sided contract**: the `tansu-sans-io` tag in
 `backend/Cargo.toml` and `TANSU_VERSION` in `docker-compose.yml` must name the
 same version. The `tansu-pin` workflow enforces it in two severities — a change
-that lets the two pins disagree **fails**, while both lagging the fork's latest
+that lets the two pins disagree **fails**, while both lagging Kodansu's latest
 tag is only a weekly **notice**, since someone else's release cadence should not
 block a merge (#97).
 
@@ -161,7 +161,7 @@ a MinIO S3 on http://localhost:9000 (console at :9001, `minioadmin`/`minioadmin`
 with a `tansu` bucket created automatically.
 
 It also starts a **Tansu broker** (`localhost:9092`, cluster `demo`) writing to
-that bucket, so you can generate real events. That broker is the **Popsink fork**
+that bucket, so you can generate real events. That broker is **Kodansu**
 (`ghcr.io/popsink/tansu`) at the pinned `TANSU_VERSION`, because upstream writes a
 different storage layout from the one Kotatsu reads in production — see the pin
 contract under [Architecture](#architecture).

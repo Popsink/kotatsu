@@ -3,13 +3,13 @@ name: tansu pin
 # Kotatsu reads a storage layout the broker defines, so its two pins — the
 # broker image the test stack runs and the `tansu-sans-io` decoder the backend
 # links — are only meaningful while they name the same version, and only useful
-# while that version is the one production runs. Nothing signalled when the fork
+# while that version is the one production runs. Nothing signalled when Kodansu
 # moved, which is how the #92–#97 drift sweep came to be found by reading commit
 # logs (#96, #97).
 #
 # Two checks, deliberately different in severity:
 #   1. the two pins agree with each other        — a failure, on every PR
-#   2. they are the fork's latest tag            — a notice, on a schedule
+#   2. they are Kodansu's latest tag            — a notice, on a schedule
 #
 # (1) is a repo invariant we control, so it blocks. (2) is someone else's release
 # cadence: lagging is a normal state to be in knowingly, so it reports rather
@@ -63,18 +63,18 @@ jobs:
 
           echo "pinned=$image" >>"$GITHUB_ENV"
 
-      - name: Report drift from the fork's latest tag
+      - name: Report drift from Kodansu's latest tag
         run: |
           set -euo pipefail
 
-          # The fork publishes versions as `v*` tags and has no GitHub releases
+          # Kodansu publishes versions as `v*` tags and has no GitHub releases
           # (its release job is gated on the upstream maintainer), so the tag list
           # is the only source. `.[0]` is the most recent as GitHub orders them.
           latest=$(gh api repos/Popsink/tansu/tags --jq '.[0].name' | sed 's/^v//')
-          echo "fork's latest tag: $latest"
+          echo "Kodansu's latest tag: $latest"
 
           if [ "$latest" = "$pinned" ]; then
-            echo "### Pinned to the fork's latest, \`$pinned\` :white_check_mark:" >>"$GITHUB_STEP_SUMMARY"
+            echo "### Pinned to Kodansu's latest, \`$pinned\` :white_check_mark:" >>"$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
@@ -86,7 +86,7 @@ jobs:
             echo "| pinned here | \`$pinned\` |"
             echo "| Popsink/tansu latest | \`$latest\` |"
             echo
-            echo "To bump, edit both pins together and read the fork's changes in between"
+            echo "To bump, edit both pins together and read Kodansu's changes in between"
             echo "for storage-contract drift:"
             echo
             echo '- `docker-compose.yml` — the `tansu` service image default'
