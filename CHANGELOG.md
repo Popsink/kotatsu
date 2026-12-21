@@ -4,6 +4,37 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.0] - 2026-12-21
+
+A bounded segment-footer cache (Popsink/data-plane#6603), and an image with no
+known CVE (Popsink/data-plane#6906): a static musl binary on distroless, with
+upgraded dependencies and vulnerability scanning in CI.
+
+### Changed
+- **The segment-footer cache is bounded** (Popsink/data-plane#6603, #148) — it
+  was an unbounded map that grew with every segment ever read. It is now an LRU
+  bounded in estimated bytes, **64 MiB** by default (a quarter of the chart's
+  256 Mi limit), set with `KOTATSU_FOOTER_CACHE_MIB`. Size it to the prefixes
+  being browsed: a prefix larger than the cache is read cold on every request.
+  `/api/source/status` reports `footer_cache: { entries, bytes,
+  capacity_bytes, evictions }`.
+- **The image is a static musl binary on `gcr.io/distroless/static-debian13`**
+  (Popsink/data-plane#6906, #149) — no libc, shell or package manager, and no
+  known CVE (the `debian:bookworm-slim` runtime carried 11 high). It still runs
+  as uid `1001`. musl is somewhat slower under concurrent CPU-bound load.
+- **Dependencies upgraded** (#149) — `object_store` 0.14, `reqwest` 0.13,
+  `pyo3` 0.30 in the Python bindings, and the frontend on **Nuxt 4**.
+- **Kodansu** (#162) — docs and comments name the broker Kodansu instead of
+  "the fork".
+
+### Added
+- **Vulnerability scanning in CI** (#149) — `cargo audit` and OSV-Scanner on
+  every lockfile and on the runtime image, on every PR, on `main` and weekly,
+  plus Dependabot. Advisories that cannot be fixed here are listed with their
+  reason in `osv-scanner.toml` and `.cargo/audit.toml`.
+- **A 40 000-segment scale benchmark** (#148) — `cargo test --release
+  scale_bench -- --ignored --nocapture`.
+
 ## [0.15.1] - 2026-11-19
 
 The first read of a large prefix (Popsink/data-plane#6096): segment footers
