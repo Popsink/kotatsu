@@ -19,7 +19,7 @@ All data is **fictitious** (`orders`, `events`, `spread`, `avro-orders`, `trunca
 ## Preconditions
 
 - `docker compose up --build -d` — all services `Up`. The broker must be the
-  **Popsink Tansu fork** at the version pinned in `docker-compose.yml`: upstream
+  **Kodansu** (Popsink's broker) at the version pinned in `docker-compose.yml`: upstream
   writes a different storage layout, so steps 11–12 below cannot pass against it
   and the rest would pass without proving anything about production (#97).
 - Kafka client image `apache/kafka:latest` and `confluentinc/cp-schema-registry:7.6.0` available.

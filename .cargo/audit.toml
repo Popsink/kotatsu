@@ -6,7 +6,7 @@
 [advisories]
 ignore = [
     # ── hickory-proto / hickory-resolver 0.25.2 (backend and bindings) ──
-    # Pulled in only by `tansu-sans-io` (Popsink/tansu fork, pinned tag) →
+    # Pulled in only by `tansu-sans-io` (Popsink/kodansu, pinned tag) →
     # `rama` 0.2 → `rama-dns`. Kotatsu uses `tansu_sans_io::record` (the record
     # batch codec) and never resolves a name through rama, and the `dnssec`
     # feature is off, so the DNSSEC validation advisories do not even compile

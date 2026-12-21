@@ -10,8 +10,8 @@ import { test, expect } from '@playwright/test';
  *
  * Preconditions: the docker-compose stack is up AND seeded (e2e/scripts/seed.sh)
  * with topics orders/events/empty-topic/avro-orders/truncated/
- * acme.prod.db2.dbz_config and group qa-group. The stack must run the Popsink
- * Tansu fork at the version pinned in docker-compose.yml — upstream writes a
+ * acme.prod.db2.dbz_config and group qa-group. The stack must run Kodansu
+ * at the version pinned in docker-compose.yml — upstream writes a
  * different storage layout, and the last two topics assert against this one (#97).
  */
 

@@ -19,9 +19,9 @@ thiserror = "2"
 object_store = { version = "0.14", features = ["aws", "gcp"] }
 bytes = "1"
 futures = "0.3"
-# Kafka record-batch codec (sans-io), from the **Popsink fork** — the codebase
+# Kafka record-batch codec (sans-io), from **Kodansu** — the codebase
 # that writes the batches this reader decodes. crates.io ships upstream
-# `tansu-io`, which has none of the fork's decode-side fixes (#96): format
+# `tansu-io`, which has none of Kodansu's decode-side fixes (#96): format
 # decided at the magic byte rather than by CRC accident (Popsink/tansu#323), no
 # record `Vec` sized from the wire's `record_count` (Popsink/tansu#306, the
 # reachable one — Kotatsu decodes whatever objects are in the bucket), and the
