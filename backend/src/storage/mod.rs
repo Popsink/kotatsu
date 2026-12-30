@@ -8,6 +8,7 @@ mod catalog;
 mod cluster;
 mod error;
 mod footer_cache;
+mod footer_pass;
 mod groups;
 mod keys;
 mod model;
@@ -89,6 +90,9 @@ pub struct StorageSource {
     /// topics of one connector share one LIST. Footers stay in
     /// [`Self::segment_footers`]. Shared across clones via the `Arc`.
     segment_listings: segview::SegmentListings,
+    /// The cold footer passes running now, one per prefix
+    /// (Popsink/data-plane#7702). Shared across clones.
+    footer_passes: footer_pass::FooterPasses,
     /// How long a prefix listing is served from [`Self::segment_listings`].
     listing_ttl: std::time::Duration,
     /// How often a prefix is listed again in full, in the background.
@@ -155,6 +159,7 @@ impl StorageSource {
             group_layout: Arc::new(Mutex::new(None)),
             group_assignments: Arc::new(Mutex::new(HashMap::new())),
             segment_listings: Default::default(),
+            footer_passes: Default::default(),
             listing_ttl: segview::LISTING_TTL,
             full_listing_interval: segview::FULL_LISTING_INTERVAL,
         })
@@ -185,6 +190,7 @@ impl StorageSource {
             group_layout: Arc::new(Mutex::new(None)),
             group_assignments: Arc::new(Mutex::new(HashMap::new())),
             segment_listings: Default::default(),
+            footer_passes: Default::default(),
             listing_ttl: segview::LISTING_TTL,
             full_listing_interval: segview::FULL_LISTING_INTERVAL,
         }

@@ -76,7 +76,11 @@ impl From<StorageError> for ApiError {
                 tracing::warn!(error = %err, "storage object not found");
                 ApiError::new(StatusCode::NOT_FOUND, "not found")
             }
-            StorageError::Decode(_) | StorageError::Parse { .. } | StorageError::ObjectStore(_) => {
+            // `Shared` wraps a segment read, whose failures belong here.
+            StorageError::Decode(_)
+            | StorageError::Parse { .. }
+            | StorageError::ObjectStore(_)
+            | StorageError::Shared(_) => {
                 tracing::error!(error = %err, "storage read failed");
                 ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "internal storage error")
             }

@@ -61,15 +61,6 @@ pub(super) const FULL_LISTING_INTERVAL: Duration = Duration::from_secs(300);
 /// next refresh incremental.
 const LISTING_IDLE: Duration = Duration::from_secs(900);
 
-/// Segment footers read side by side on a cold pass over a prefix.
-///
-/// A cold prefix means one footer GET per segment, and a busy connector's
-/// prefix holds thousands: at [`super::FANOUT`] (8) at a time the first read of the
-/// largest prefixes took ~27 s, round trip after round trip. A footer read is
-/// one bounded ranged GET (`SEGMENT_FOOTER_OVER_READ`, 64 KiB), so 64 in
-/// flight is at most 4 MiB per prefix being read.
-const FOOTER_FANOUT: usize = 64;
-
 /// Keys one LIST request returns (S3 and GCS both page by 1000).
 const LIST_PAGE: usize = 1000;
 
@@ -201,6 +192,12 @@ impl StorageSource {
         Ok(Some(footer))
     }
 
+    /// A segment's footer if it is cached, without reading the store.
+    pub(super) fn cached_footer(&self, prefix: &str, seq: u64) -> Option<Arc<SegmentFooter>> {
+        self.segment_footers
+            .get(self.keys().segment(prefix, seq).as_ref())
+    }
+
     /// GETs the last `n` bytes of an object; `Ok(None)` if it does not exist.
     async fn get_suffix(
         &self,
@@ -258,7 +255,7 @@ impl StorageSource {
     }
 
     /// Lists a prefix's segments once and reads their footers (cached,
-    /// immutable), [`FOOTER_FANOUT`] at a time on a cold pass. A topic's count and size
+    /// immutable; see [`super::footer_pass`] for a cold pass). A topic's count and size
     /// are folded from this one listing, for every partition — and, in a topic
     /// listing, for every row under the same prefix.
     ///
@@ -276,15 +273,6 @@ impl StorageSource {
             return self.footers_of(prefix, &seqs).await;
         }
         Ok(footers)
-    }
-
-    async fn footers_of(&self, prefix: &str, seqs: &[u64]) -> Result<PrefixFooters, StorageError> {
-        futures::stream::iter(seqs.iter().copied())
-            .map(|seq| async move { Ok(self.segment_footer(prefix, seq).await?.map(|f| (seq, f))) })
-            .buffered(FOOTER_FANOUT)
-            .try_collect::<Vec<_>>()
-            .await
-            .map(|footers| footers.into_iter().flatten().collect())
     }
 
     /// The prefix's segment sequences, ascending, and whether part of them

@@ -384,9 +384,8 @@ impl StorageSource {
                 .buffered(FANOUT)
                 .try_collect()
                 .await?;
-            // Prefixes side by side, each reading its footers `FANOUT` at a
-            // time: the bounds multiply on a cold pass only, as they do on any
-            // multi-partition read, and a footer once read is cached for good.
+            // Prefixes side by side; their cold footer reads share one bound
+            // (`footer_pass::FOOTER_GETS`).
             futures::stream::iter(prefixes)
                 .map(|prefix| async move {
                     let listed = self.prefix_footers(&prefix).await?;
@@ -759,10 +758,15 @@ mod tests {
         /// Segment listings that start after a key (incremental refreshes,
         /// probes and parallel ranges), counted apart from `segment_lists`.
         offset_lists: std::sync::atomic::AtomicUsize,
-        /// Segment GETs in flight right now, and the most seen at once. Each
-        /// one is held for a millisecond, as a round trip would.
+        /// Segment GETs in flight right now, the most seen at once, and all of
+        /// them so far. Each one is held for `segment_get_ms`, as a round trip
+        /// would.
         segment_gets: std::sync::atomic::AtomicUsize,
         segment_gets_peak: std::sync::atomic::AtomicUsize,
+        segment_gets_total: std::sync::atomic::AtomicUsize,
+        segment_get_ms: std::sync::atomic::AtomicU64,
+        /// While set, a segment GET fails.
+        broken_segments: std::sync::atomic::AtomicBool,
     }
 
     const SLOW_LIST: std::time::Duration = std::time::Duration::from_millis(300);
@@ -803,9 +807,17 @@ mod tests {
                 use std::sync::atomic::Ordering::SeqCst;
                 let now = self.segment_gets.fetch_add(1, SeqCst) + 1;
                 self.segment_gets_peak.fetch_max(now, SeqCst);
-                tokio::time::sleep(std::time::Duration::from_millis(1)).await;
+                self.segment_gets_total.fetch_add(1, SeqCst);
+                let held = std::time::Duration::from_millis(self.segment_get_ms.load(SeqCst));
+                tokio::time::sleep(held).await;
                 let got = self.inner.get_opts(location, options).await;
                 self.segment_gets.fetch_sub(1, SeqCst);
+                if self.broken_segments.load(SeqCst) {
+                    return Err(object_store::Error::Generic {
+                        store: "CountingStore",
+                        source: "broken".into(),
+                    });
+                }
                 return got;
             }
             self.inner.get_opts(location, options).await
@@ -923,6 +935,9 @@ mod tests {
             offset_lists: Default::default(),
             segment_gets: Default::default(),
             segment_gets_peak: Default::default(),
+            segment_gets_total: Default::default(),
+            segment_get_ms: 1.into(),
+            broken_segments: Default::default(),
         });
         let src = StorageSource::with_store(store.clone(), "c");
         (store, src)
@@ -1149,45 +1164,170 @@ mod tests {
         assert!(segment_lists(&store) >= 2, "listed in full again");
     }
 
-    /// A cold prefix reads its footers many at a time, not [`FANOUT`] (8):
-    /// one GET per segment, and a busy prefix holds thousands.
-    #[tokio::test]
-    async fn a_cold_prefix_reads_its_footers_many_at_a_time() {
+    const ONE: &str = "acme.prod.db2.a";
+
+    /// Segment `seq` of `prefix`, holding [`ONE`]'s record at offset `seq`.
+    async fn put_one_record(store: &CountingStore, src: &StorageSource, prefix: &str, seq: u64) {
         use object_store::{ObjectStoreExt, PutPayload};
-        let (store, src) = counting_source();
-        let topic = "acme.prod.db2.a";
+        let ten = [0u8; 10];
+        let segment = super::super::segment::build_test_segment(
+            3,
+            1,
+            &[(ONE, 0, seq as i64, 1, ten.as_slice(), 1, None)],
+        );
+        store
+            .put(
+                &src.keys().segment(prefix, seq),
+                PutPayload::from(segment.to_vec()),
+            )
+            .await
+            .unwrap();
+    }
+
+    /// [`ONE`], a one-partition topic of one record per segment.
+    async fn seed_one_topic(store: &CountingStore, src: &StorageSource, segments: u64) {
+        use object_store::{ObjectStoreExt, PutPayload};
         let pin = serde_json::json!({ "prefix": "acme.prod.db2" });
         let meta = serde_json::json!({ "topic": { "num_partitions": 1 } });
         for (path, body) in [
-            (src.keys().topic_routing(topic), pin),
-            (src.keys().topic_metadata(topic), meta),
+            (src.keys().topic_routing(ONE), pin),
+            (src.keys().topic_metadata(ONE), meta),
         ] {
             store
                 .put(&path, PutPayload::from(serde_json::to_vec(&body).unwrap()))
                 .await
                 .unwrap();
         }
-        let ten = [0u8; 10];
-        for seq in 0..200u64 {
-            let segment = super::super::segment::build_test_segment(
-                3,
-                1,
-                &[(topic, 0, seq as i64, 1, ten.as_slice(), 1, None)],
-            );
-            store
-                .put(
-                    &src.keys().segment("acme.prod.db2", seq),
-                    PutPayload::from(segment.to_vec()),
-                )
-                .await
-                .unwrap();
+        for seq in 0..segments {
+            put_one_record(store, src, "acme.prod.db2", seq).await;
         }
+    }
 
-        assert_eq!(src.topic_detail(topic).await.unwrap().messages, 200);
+    fn segment_gets(store: &CountingStore) -> usize {
+        store
+            .segment_gets_total
+            .load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    /// A cold prefix reads its footers many at a time, not [`FANOUT`] (8):
+    /// one GET per segment, and a busy prefix holds thousands.
+    #[tokio::test]
+    async fn a_cold_prefix_reads_its_footers_many_at_a_time() {
+        let (store, src) = counting_source();
+        seed_one_topic(&store, &src, 200).await;
+
+        assert_eq!(src.topic_detail(ONE).await.unwrap().messages, 200);
         let peak = store
             .segment_gets_peak
             .load(std::sync::atomic::Ordering::SeqCst);
         assert!(peak > FANOUT, "footer reads in flight at once: {peak}");
+    }
+
+    /// Popsink/data-plane#7702: concurrent cold readers of a prefix share one
+    /// pass, one GET per segment, and its result, even when the cache is too
+    /// small to hold the prefix.
+    #[tokio::test]
+    async fn concurrent_cold_readers_share_one_footer_pass() {
+        for cache_bytes in [super::super::footer_cache::DEFAULT_CAPACITY_BYTES, 4096] {
+            let (store, src) = counting_source();
+            let src = src.with_footer_cache_bytes(cache_bytes);
+            seed_one_topic(&store, &src, 200).await;
+
+            let readers = (0..4).map(|_| src.topic_detail(ONE));
+            for detail in futures::future::join_all(readers).await {
+                assert_eq!(detail.unwrap().messages, 200);
+            }
+            assert_eq!(segment_gets(&store), 200, "cache of {cache_bytes} bytes");
+        }
+    }
+
+    /// Popsink/data-plane#7702: a caller dropped mid-pass, by the API timeout,
+    /// leaves a pass that reads the whole prefix with nobody waiting.
+    #[tokio::test]
+    async fn a_footer_pass_whose_caller_gives_up_still_fills_the_cache() {
+        use std::{sync::atomic::Ordering::SeqCst, time::Duration};
+        let (store, src) = counting_source();
+        seed_one_topic(&store, &src, 200).await;
+        store.segment_get_ms.store(100, SeqCst);
+
+        let gave_up = tokio::time::timeout(Duration::from_millis(50), src.topic_detail(ONE)).await;
+        assert!(gave_up.is_err(), "the caller is dropped mid-pass");
+        assert_eq!(src.footer_cache_stats().entries, 0);
+
+        for _ in 0..500 {
+            if src.footer_cache_stats().entries == 200 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert_eq!(src.footer_cache_stats().entries, 200, "nobody asked again");
+        assert_eq!(src.topic_detail(ONE).await.unwrap().messages, 200);
+        assert_eq!(segment_gets(&store), 200, "served from the cache");
+    }
+
+    /// A reader that joins a pass started before a flush still reads the
+    /// segment that pass does not know.
+    #[tokio::test]
+    async fn a_segment_flushed_during_a_footer_pass_is_read_after_it() {
+        use std::{sync::atomic::Ordering::SeqCst, time::Duration};
+        let (store, src) = counting_source();
+        let src = src.with_listing_ttl(Duration::ZERO);
+        seed_one_topic(&store, &src, 200).await;
+        store.segment_get_ms.store(100, SeqCst);
+
+        let early = tokio::spawn({
+            let src = src.clone();
+            async move { src.topic_detail(ONE).await }
+        });
+        while segment_gets(&store) == 0 {
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+        put_one_record(&store, &src, "acme.prod.db2", 200).await;
+
+        assert_eq!(src.topic_detail(ONE).await.unwrap().messages, 201);
+        assert_eq!(early.await.unwrap().unwrap().messages, 200);
+        assert_eq!(segment_gets(&store), 201);
+        assert_eq!(segment_lists(&store), 1, "not taken for a deleted segment");
+    }
+
+    /// A failed pass fails every reader waiting for it, and only them: the
+    /// next read starts a new one.
+    #[tokio::test]
+    async fn a_failed_footer_pass_is_not_kept() {
+        use std::sync::atomic::Ordering::SeqCst;
+        let (store, src) = counting_source();
+        seed_one_topic(&store, &src, 200).await;
+
+        store.broken_segments.store(true, SeqCst);
+        let (one, two) = tokio::join!(src.topic_detail(ONE), src.topic_detail(ONE));
+        assert!(one.is_err() && two.is_err());
+
+        store.broken_segments.store(false, SeqCst);
+        assert_eq!(src.topic_detail(ONE).await.unwrap().messages, 200);
+    }
+
+    /// Passes outlive their requests, so their GETs are bounded together: eight
+    /// cold prefixes at once stay under four prefixes' worth.
+    #[tokio::test]
+    async fn footer_passes_of_many_prefixes_share_one_bound() {
+        let (store, src) = counting_source();
+        let seqs: Vec<u64> = (0..100).collect();
+        let prefixes: Vec<String> = (0..8).map(|i| format!("acme.prod.db{i}")).collect();
+        for prefix in &prefixes {
+            for &seq in &seqs {
+                put_one_record(&store, &src, prefix, seq).await;
+            }
+        }
+
+        let passes = prefixes.iter().map(|prefix| src.footers_of(prefix, &seqs));
+        for footers in futures::future::join_all(passes).await {
+            let read: Vec<u64> = footers.unwrap().iter().map(|(seq, _)| *seq).collect();
+            assert_eq!(read, seqs, "in listing order");
+        }
+        let peak = store
+            .segment_gets_peak
+            .load(std::sync::atomic::Ordering::SeqCst);
+        assert!((65..=256).contains(&peak), "GETs in flight at once: {peak}");
     }
 
     /// A prefix larger than one LIST page is listed in ranges side by side —

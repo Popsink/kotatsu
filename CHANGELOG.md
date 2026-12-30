@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **A cold prefix is read once, and to the end** (Popsink/data-plane#7702): the
+  first read of a large prefix's segment footers stopped with the request at the
+  30 s timeout, and concurrent readers each read the same footers. It now runs
+  detached, one pass per prefix, shared by every reader waiting for it. The
+  first request on a very large prefix can still answer 504; the ones after it
+  are served from the cache. Footer reads are bounded to 256 at once per source.
+
 ## [0.16.0] - 2026-12-21
 
 A bounded segment-footer cache (Popsink/data-plane#6603), and an image with no
