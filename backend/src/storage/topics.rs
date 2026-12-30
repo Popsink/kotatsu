@@ -1306,13 +1306,49 @@ mod tests {
         assert_eq!(src.topic_detail(ONE).await.unwrap().messages, 200);
     }
 
-    /// Passes outlive their requests, so their GETs are bounded together: eight
-    /// cold prefixes at once stay under four prefixes' worth.
+    /// A reader back while the pass it gave up on still runs gets every footer,
+    /// those read while nobody waited included, whatever the cache kept.
+    #[tokio::test]
+    async fn a_reader_joining_an_unattended_footer_pass_misses_nothing() {
+        use std::{sync::atomic::Ordering::SeqCst, time::Duration};
+        for cache_bytes in [super::super::footer_cache::DEFAULT_CAPACITY_BYTES, 4096] {
+            let (store, src) = counting_source();
+            let src = src.with_footer_cache_bytes(cache_bytes);
+            seed_one_topic(&store, &src, 200).await;
+            store.segment_get_ms.store(100, SeqCst);
+
+            let gave_up =
+                tokio::time::timeout(Duration::from_millis(50), src.topic_detail(ONE)).await;
+            assert!(gave_up.is_err());
+            // Past the first 64 footers, before the last ones.
+            while segment_gets(&store) <= 64 {
+                tokio::time::sleep(Duration::from_millis(1)).await;
+            }
+            assert_eq!(src.topic_detail(ONE).await.unwrap().messages, 200);
+        }
+    }
+
+    /// Cached and just-read footers come back merged in listing order.
+    #[tokio::test]
+    async fn footers_partly_cached_come_back_in_order() {
+        let (store, src) = counting_source();
+        let prefix = "acme.prod.db2";
+        seed_one_topic(&store, &src, 200).await;
+        let seqs: Vec<u64> = (0..200).collect();
+        src.footers_of(prefix, &seqs[100..]).await.unwrap();
+
+        let footers = src.footers_of(prefix, &seqs).await.unwrap();
+        assert_eq!(footers.iter().map(|(s, _)| *s).collect::<Vec<_>>(), seqs);
+        assert_eq!(segment_gets(&store), 200);
+    }
+
+    /// Passes outlive their requests, so their GETs are bounded together: twelve
+    /// cold prefixes at once stay under [`FANOUT`] prefixes' worth.
     #[tokio::test]
     async fn footer_passes_of_many_prefixes_share_one_bound() {
         let (store, src) = counting_source();
         let seqs: Vec<u64> = (0..100).collect();
-        let prefixes: Vec<String> = (0..8).map(|i| format!("acme.prod.db{i}")).collect();
+        let prefixes: Vec<String> = (0..12).map(|i| format!("acme.prod.db{i}")).collect();
         for prefix in &prefixes {
             for &seq in &seqs {
                 put_one_record(&store, &src, prefix, seq).await;
@@ -1327,7 +1363,7 @@ mod tests {
         let peak = store
             .segment_gets_peak
             .load(std::sync::atomic::Ordering::SeqCst);
-        assert!((65..=256).contains(&peak), "GETs in flight at once: {peak}");
+        assert!((65..=512).contains(&peak), "GETs in flight at once: {peak}");
     }
 
     /// A prefix larger than one LIST page is listed in ranges side by side —

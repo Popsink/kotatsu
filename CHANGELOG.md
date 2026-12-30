@@ -11,8 +11,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   first read of a large prefix's segment footers stopped with the request at the
   30 s timeout, and concurrent readers each read the same footers. It now runs
   detached, one pass per prefix, shared by every reader waiting for it. The
-  first request on a very large prefix can still answer 504; the ones after it
-  are served from the cache. Footer reads are bounded to 256 at once per source.
+  first request on a very large prefix can still answer 504; once the pass has
+  finished, the next ones are served from the cache, provided it holds the
+  prefix (`KOTATSU_FOOTER_CACHE_MIB`). Footer reads are bounded to 512 at once
+  per source.
 
 ## [0.16.0] - 2026-12-21
 
