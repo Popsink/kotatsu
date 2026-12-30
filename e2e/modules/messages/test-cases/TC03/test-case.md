@@ -68,12 +68,12 @@ renders a null key without breaking.
 ### Reference commands
 
 ```bash
-docker run --rm --network kotatsu_default apache/kafka:latest \
+docker run --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-topics.sh --bootstrap-server tansu:9092 \
   --create --topic events --partitions 3 --replication-factor 1
 
 printf '{"n":1}\n{"n":2}\n{"n":3}\n{"n":4}\n{"n":5}\n{"n":6}\n' | \
-  docker run -i --rm --network kotatsu_default apache/kafka:latest \
+  docker run -i --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server tansu:9092 --topic events
 ```
 

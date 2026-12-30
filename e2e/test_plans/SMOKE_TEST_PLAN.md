@@ -22,7 +22,7 @@ All data is **fictitious** (`orders`, `events`, `spread`, `avro-orders`, `trunca
   **Kodansu** (Popsink's broker) at the version pinned in `docker-compose.yml`: upstream
   writes a different storage layout, so steps 11–12 below cannot pass against it
   and the rest would pass without proving anything about production (#97).
-- Kafka client image `apache/kafka:latest` and `confluentinc/cp-schema-registry:7.6.0` available.
+- Kafka client image `apache/kafka:4.3.1` and `confluentinc/cp-schema-registry:7.6.0` available.
 - Base URL: `http://localhost:8080`; cluster: `demo`.
 
 ## Seed data (once)
@@ -30,7 +30,7 @@ All data is **fictitious** (`orders`, `events`, `spread`, `avro-orders`, `trunca
 `bash e2e/scripts/seed.sh` does all of this; the commands below are what it runs.
 
 ```bash
-NET=kafka() { docker run --rm --network kotatsu_default apache/kafka:latest "$@"; }
+NET=kafka() { docker run --rm --network kotatsu_default apache/kafka:4.3.1 "$@"; }
 
 # topics
 kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server tansu:9092 --create --topic orders      --partitions 1 --replication-factor 1
@@ -46,15 +46,15 @@ kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server tansu:9092 --create --to
 
 # records
 printf 'key-1:{"id":1,"item":"widget"}\nkey-2:{"id":2,"item":"gadget"}\nkey-3:{"id":3,"item":"gizmo"}\n' | \
-  docker run -i --rm --network kotatsu_default apache/kafka:latest \
+  docker run -i --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server tansu:9092 --topic orders --property parse.key=true --property key.separator=:
 
 printf '{"n":1}\n{"n":2}\n{"n":3}\n{"n":4}\n{"n":5}\n{"n":6}\n' | \
-  docker run -i --rm --network kotatsu_default apache/kafka:latest \
+  docker run -i --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server tansu:9092 --topic events
 
 printf 'k-1:{"n":1}\nk-2:{"n":2}\nk-3:{"n":3}\nk-4:{"n":4}\nk-5:{"n":5}\nk-6:{"n":6}\nk-7:{"n":7}\nk-8:{"n":8}\nk-9:{"n":9}\nk-10:{"n":10}\nk-11:{"n":11}\nk-12:{"n":12}\n' | \
-  docker run -i --rm --network kotatsu_default apache/kafka:latest \
+  docker run -i --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server tansu:9092 --topic spread --property parse.key=true --property key.separator=:
 
 printf '{"id":1,"item":"widget"}\n{"id":2,"item":"gadget"}\n' | \
@@ -64,20 +64,20 @@ printf '{"id":1,"item":"widget"}\n{"id":2,"item":"gadget"}\n' | \
   --property value.schema='{"type":"record","name":"Order","fields":[{"name":"id","type":"int"},{"name":"item","type":"string"}]}'
 
 printf 'cfg-a:{"connector":"db2","state":"RUNNING"}\ncfg-b:{"connector":"db2","state":"PAUSED"}\n' | \
-  docker run -i --rm --network kotatsu_default apache/kafka:latest \
+  docker run -i --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server tansu:9092 --topic acme.prod.db2.dbz_config --property parse.key=true --property key.separator=:
 
 # 3 records into `truncated`, then a logical DeleteRecords below offset 2
 printf '{"n":1}\n{"n":2}\n{"n":3}\n' | \
-  docker run -i --rm --network kotatsu_default apache/kafka:latest \
+  docker run -i --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server tansu:9092 --topic truncated
 mkdir -p /tmp/dr && chmod 755 /tmp/dr   # the kafka image runs as non-root and must read the mount
 printf '{"partitions":[{"topic":"truncated","partition":0,"offset":2}],"version":1}\n' >/tmp/dr/delete-records.json
-docker run --rm --network kotatsu_default -v /tmp/dr:/dr apache/kafka:latest \
+docker run --rm --network kotatsu_default -v /tmp/dr:/dr apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-delete-records.sh --bootstrap-server tansu:9092 --offset-json-file /dr/delete-records.json
 
 # consumer group with committed offsets
-docker run --rm --network kotatsu_default apache/kafka:latest \
+docker run --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server tansu:9092 \
   --topic orders --from-beginning --group qa-group --max-messages 3 --timeout-ms 8000
 ```
@@ -134,7 +134,7 @@ step — steps 6 and 10 pin the count at 3.
 
 ```bash
 printf 'key-4:{"id":4,"item":"doohickey"}\n' | \
-  docker run -i --rm --network kotatsu_default apache/kafka:latest \
+  docker run -i --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server tansu:9092 \
   --topic orders --property parse.key=true --property key.separator=:
 ```

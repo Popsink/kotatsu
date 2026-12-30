@@ -66,7 +66,7 @@ Kotatsu with its name, state and member count, read directly from S3.
 ### Reference commands
 
 ```bash
-docker run --rm --network kotatsu_default apache/kafka:latest \
+docker run --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server tansu:9092 \
   --topic orders --from-beginning --group qa-group --max-messages 3 --timeout-ms 8000
 

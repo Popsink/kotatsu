@@ -77,7 +77,7 @@ discoverable via the schemas API.
 
 ```bash
 # 1) create the topic FIRST (Tansu does not auto-create topics)
-docker run --rm --network kotatsu_default apache/kafka:latest \
+docker run --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-topics.sh --bootstrap-server tansu:9092 \
   --create --topic avro-orders --partitions 1 --replication-factor 1
 
