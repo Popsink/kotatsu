@@ -24,7 +24,8 @@ KORA_URL="${KORA_URL:-http://kora:8080}"
 # Kora as reached from the host, for the registrations below (the variable above
 # is the URL a container on NETWORK uses).
 KORA_HTTP="${KORA_HTTP:-http://localhost:8085}"
-KAFKA_IMG="apache/kafka:latest"
+# Pinned: the 4.4.0 producer times out against the pinned broker.
+KAFKA_IMG="apache/kafka:4.3.1"
 AVRO_IMG="confluentinc/cp-schema-registry:7.6.0"
 
 kafka() { docker run --rm --network "$NETWORK" "$KAFKA_IMG" "$@"; }

@@ -35,7 +35,7 @@ prefix and a running number (e.g. `MSG-001`).
 ## Prerequisites
 
 - Docker (daemon running)
-- A Kafka client image for producing test data (`apache/kafka:latest`)
+- A Kafka client image for producing test data (`apache/kafka:4.3.1`)
 - A browser for the UI checks; `curl` for the API checks
 
 ## Bring up the stack
@@ -61,13 +61,13 @@ The active cluster is `demo` (see `KOTATSU_CLUSTER` in `docker-compose.yml`).
 
 ```bash
 # create a topic
-docker run --rm --network kotatsu_default apache/kafka:latest \
+docker run --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-topics.sh --bootstrap-server tansu:9092 \
   --create --topic orders --partitions 1 --replication-factor 1
 
 # produce a few keyed JSON records
 printf 'key-1:{"id":1,"item":"widget"}\nkey-2:{"id":2,"item":"gadget"}\n' | \
-  docker run -i --rm --network kotatsu_default apache/kafka:latest \
+  docker run -i --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server tansu:9092 \
   --topic orders --property parse.key=true --property key.separator=:
 ```

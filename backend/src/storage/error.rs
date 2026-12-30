@@ -34,6 +34,10 @@ pub enum StorageError {
 
     #[error(transparent)]
     ObjectStore(#[from] object_store::Error),
+
+    /// The failure of a read several callers were waiting for.
+    #[error(transparent)]
+    Shared(std::sync::Arc<StorageError>),
 }
 
 impl StorageError {

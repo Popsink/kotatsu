@@ -168,11 +168,11 @@ contract under [Architecture](#architecture).
 
 ```bash
 # create a topic + produce a few messages with any Kafka client
-docker run --rm --network kotatsu_default apache/kafka:latest \
+docker run --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-topics.sh --bootstrap-server tansu:9092 \
   --create --topic orders --partitions 1 --replication-factor 1
 
-printf 'key-1:{"id":1}\n' | docker run -i --rm --network kotatsu_default apache/kafka:latest \
+printf 'key-1:{"id":1}\n' | docker run -i --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server tansu:9092 \
   --topic orders --property parse.key=true --property key.separator=:
 ```

@@ -46,7 +46,7 @@ the read path.
 3. **Environment**:
    - Browser: Chrome/Firefox
    - Base URL: `http://localhost:8080`
-   - Kafka client image available: `apache/kafka:latest`
+   - Kafka client image available: `apache/kafka:4.3.1`
    - Docker network: `kotatsu_default`
 
 ## Test Steps
@@ -116,13 +116,13 @@ the read path.
 
 ```bash
 # Step 1 — create topic
-docker run --rm --network kotatsu_default apache/kafka:latest \
+docker run --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-topics.sh --bootstrap-server tansu:9092 \
   --create --topic orders --partitions 1 --replication-factor 1
 
 # Step 2 — produce records
 printf 'key-1:{"id":1,"item":"widget"}\nkey-2:{"id":2,"item":"gadget"}\nkey-3:{"id":3,"item":"gizmo"}\n' | \
-  docker run -i --rm --network kotatsu_default apache/kafka:latest \
+  docker run -i --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server tansu:9092 \
   --topic orders --property parse.key=true --property key.separator=:
 
@@ -151,14 +151,14 @@ curl -s http://localhost:8080/api/clusters/demo/topics/orders/messages
 | Risk | Probability | Impact | Mitigation |
 |------|-------------|--------|------------|
 | Source shows `connected: false` on empty bucket | Medium | Low | Produce at least one record first; re-check `/api/source/status` |
-| Producer image pull slow/offline | Low | Medium | Pre-pull `apache/kafka:latest` before test |
+| Producer image pull slow/offline | Low | Medium | Pre-pull `apache/kafka:4.3.1` before test |
 | Timestamps differ run-to-run | High | None | Do not assert exact timestamp; assert non-zero only |
 | S3 write lag after produce | Low | Medium | Retry the read after a few seconds |
 
 ## Dependencies
 
 - Docker stack running (`app`, `tansu`, `minio`, `createbucket`, `kora`, `kora-db`).
-- `apache/kafka:latest` image available for producing data.
+- `apache/kafka:4.3.1` image available for producing data.
 - Network `kotatsu_default` created by compose.
 
 ## Notes

@@ -82,12 +82,12 @@ header. Confirm the coupling rule: `header_value` has no effect unless
 ### Reference commands
 
 ```bash
-docker run --rm --network kotatsu_default apache/kafka:latest \
+docker run --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-topics.sh --bootstrap-server tansu:9092 \
   --create --topic orders-hdr --partitions 1 --replication-factor 1
 
 printf 'source:web,region:eu|hk-1#{"id":10,"item":"boxed"}\nsource:mobile,region:us|hk-2#{"id":11,"item":"crate"}\n' | \
-  docker run -i --rm --network kotatsu_default apache/kafka:latest \
+  docker run -i --rm --network kotatsu_default apache/kafka:4.3.1 \
   /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server tansu:9092 --topic orders-hdr \
   --property parse.headers=true --property parse.key=true \
   --property headers.delimiter='|' --property headers.separator=',' \

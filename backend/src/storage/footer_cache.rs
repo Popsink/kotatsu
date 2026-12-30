@@ -238,7 +238,8 @@ mod tests {
             assert!(stats.bytes <= stats.capacity_bytes, "{stats:?}");
             assert!(stats.entries < 500, "{stats:?}");
         }
-        assert!(src.footer_cache_stats().evictions >= 900);
+        // Both reads evict all but what fits; the second reuses what the first left.
+        assert!(src.footer_cache_stats().evictions >= 800);
     }
 
     /// A read refreshes a footer, so a hot one outlives colder ones inserted
